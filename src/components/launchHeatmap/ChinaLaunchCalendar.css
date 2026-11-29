@@ -21,15 +21,37 @@
 .china-filters { margin-top: 16px; }
 .china-filters .launch-calendar-filter { max-width: 100%; text-align: left; }
 .china-filters .launch-calendar-filter-value { overflow-wrap: anywhere; }
-.china-filter-reset {
-  padding: 4px 8px;
+.china-filters .launch-calendar-chevron { flex: none; }
+.china-filters .china-filter-reset, .china-filters .china-filter-clear {
+  padding: 3px 6px;
   border: 0;
   background: transparent;
   color: var(--blue-font-color, #2e608b);
   text-decoration: underline;
   text-underline-offset: .15em;
 }
-.china-filter-level { display: flex; flex-wrap: wrap; gap: 7px; }
+.china-linked-panel {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  padding: 14px;
+}
+.china-filter-dimension { min-width: 0; }
+.china-filter-dimension + .china-filter-dimension {
+  margin-left: 14px;
+  padding-left: 14px;
+  border-left: 1px solid var(--calendar-line);
+}
+.china-filter-header { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin-bottom: 8px; }
+.china-filter-header h2 { color: var(--calendar-ink); margin: 0; font-size: 1rem; line-height: 1.3; }
+.china-filters .china-filter-clear { flex: none; font-size: .83rem; }
+.china-filters .china-filter-clear[aria-pressed="true"] { color: var(--calendar-muted); text-decoration: none; }
+.china-filter-level { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; }
+.china-filter-groups, .china-filter-options {
+  max-height: 170px;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding: 3px;
+}
 .china-filter-group { display: inline-flex; min-width: 0; max-width: 100%; }
 .china-filter-choice, .china-filter-disclose {
   min-height: 34px;
@@ -37,27 +59,30 @@
   border-radius: 5px;
   background: #fcfaf6;
 }
-.china-filters .china-filter-choice { padding: 4px 10px; font-size: .88rem; text-align: left; overflow-wrap: anywhere; }
-.china-filter-choice[aria-pressed="true"] { color: #fff; background: #65523e; border-color: #65523e; }
+.china-filters .china-filter-choice {
+  padding: 4px 8px;
+  font-size: .88rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.china-filter-choice small { margin-inline-start: 5px; color: var(--calendar-muted); font-variant-numeric: tabular-nums; }
+.china-filters .china-filter-choice[aria-pressed="true"] { color: #fff; background: #65523e; border-color: #65523e; }
+.china-filter-choice[aria-pressed="true"] small { color: #f5ead9; }
 .china-filter-group .china-filter-choice { border-radius: 5px 0 0 5px; }
 .china-filter-disclose {
-  display: inline-flex; align-items: center; justify-content: center; flex: 0 0 27px;
-  padding: 5px 9px; border-left: 0; border-radius: 0 5px 5px 0;
+  display: inline-flex; align-items: center; justify-content: center; flex: 0 0 26px;
+  padding: 5px 8px; border-left: 0; border-radius: 0 5px 5px 0;
 }
 .china-filter-disclose[aria-expanded="true"] .launch-calendar-chevron { transform: rotate(225deg); margin: 3px 0 0; }
-.china-filter-count { margin-inline-start: 5px; font-size: .8em; }
-.china-filter-children { margin-top: 12px; border-top: 1px solid var(--calendar-line); padding-top: 10px; }
-.china-filter-breadcrumb { display: block; margin-bottom: 8px; font-size: .84rem; color: var(--calendar-muted); }
+.china-filter-children { margin-top: 8px; border-top: 1px solid var(--calendar-line); padding-top: 6px; }
+.china-filter-breadcrumb { font-size: .85rem; color: var(--calendar-muted); }
 @media (max-width: 650px) {
-  .china-filter-choice, .china-filter-disclose { min-height: 40px; }
-  .china-filter-disclose { flex-basis: 33px; }
-  #china-filter-panel > .china-filter-level {
-    max-height: 165px;
-    max-height: clamp(116px, 22vh, 165px);
-    overflow-y: auto;
-    overscroll-behavior-y: contain;
-    align-content: flex-start;
-    padding: 3px;
-    scrollbar-gutter: stable;
+  .china-linked-panel { grid-template-columns: 1fr; padding: 10px; }
+  .china-filter-dimension + .china-filter-dimension {
+    margin: 10px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid var(--calendar-line);
   }
+  .china-filter-header { margin-bottom: 4px; }
+  .china-filter-choice, .china-filter-disclose { min-height: 38px; }
+  .china-filter-disclose { flex-basis: 30px; }
+  .china-filter-groups, .china-filter-options { max-height: clamp(94px, 17vh, 136px); }
 }

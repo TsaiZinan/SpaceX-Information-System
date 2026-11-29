@@ -58,35 +58,65 @@ test('inconsistent snapshots produce a retry that can recover to a genuine empty
   expect(await screen.findByText('No completed launches in this snapshot.')).toBeInTheDocument();
 });
 
-test('a family includes every variant, then children narrow, combine and intersect with provider selection', async () => {
+test('one panel links the choices both ways, preserves yearly and daily counts, and resets either side', async () => {
   global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => snapshot });
   open('/test/china-launches');
-  const models = await screen.findByRole('button', { name: /火箭型号/ });
-  fireEvent.click(models);
-  fireEvent.click(screen.getByRole('button', { name: '长征五号' }));
-  expect(screen.getByText('2 launches · UTC')).toBeInTheDocument();
-  const children = screen.getByRole('group', { name: '长征五号 · 子型号' });
-  fireEvent.click(within(children).getByRole('button', { name: '长征五号B' }));
-  expect(screen.getByText('1 launch · UTC')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: /Feb 29, 2024 UTC/ }));
-  expect(screen.getByText('1 launch · 1 successful')).toBeInTheDocument();
-  fireEvent.click(within(children).getByRole('button', { name: '长征五号' }));
-  expect(screen.getByText('2 launches · UTC')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: '朱雀', exact: true }));
+  const trigger = await screen.findByRole('button', { name: /发射单位与火箭型号/ });
+  fireEvent.click(trigger);
+  const operators = within(screen.getByRole('group', { name: '发射单位' }));
+  const models = within(screen.getByRole('group', { name: '火箭型号' }));
+
+  fireEvent.click(operators.getByRole('button', { name: '民营 · 公司' }));
   expect(screen.getByText('4 launches · UTC')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: /发射单位/ }));
-  fireEvent.click(screen.getByRole('button', { name: '民营', exact: true }));
-  fireEvent.click(within(screen.getByRole('group', { name: '民营 · 公司' })).getByRole('button', { name: '蓝箭航天' }));
+  fireEvent.click(operators.getByRole('button', { name: '民营' }));
   expect(screen.getByText('2 launches · UTC')).toBeInTheDocument();
+  expect(models.queryByRole('button', { name: '长征五号' })).not.toBeInTheDocument();
+  fireEvent.click(operators.getByRole('button', { name: '蓝箭航天' }));
+  fireEvent.click(models.getByRole('button', { name: '朱雀' }));
+  fireEvent.click(models.getByRole('button', { name: '朱雀二号' }));
+  fireEvent.click(screen.getByRole('button', { name: /Feb 29, 2024 UTC/ }));
   expect(screen.getByText('2 launches · 1 failed, 1 unknown')).toBeInTheDocument();
-  fireEvent.click(models);
-  fireEvent.click(screen.getByRole('button', { name: '朱雀', exact: true }));
-  expect(screen.getByText('0 launches · UTC')).toBeInTheDocument();
-  expect(screen.getByText('No launches match these filters.')).toBeInTheDocument();
+
+  fireEvent.click(operators.getByRole('button', { name: '全部单位' }));
+  expect(operators.queryByRole('button', { name: '国家队' })).not.toBeInTheDocument();
+  fireEvent.click(models.getByRole('button', { name: '全部型号' }));
+  expect(screen.getByText('4 launches · UTC')).toBeInTheDocument();
+  expect(operators.getByRole('button', { name: '国家队' })).toBeInTheDocument();
+  fireEvent.click(models.getByRole('button', { name: '长征五号' }));
+  expect(screen.getByText('2 launches · UTC')).toBeInTheDocument();
+  expect(operators.queryByRole('button', { name: '民营' })).not.toBeInTheDocument();
+  const variants = within(screen.getByRole('group', { name: '长征五号 · 子型号' }));
+  fireEvent.click(variants.getByRole('button', { name: '长征五号B' }));
+  expect(screen.getByText('1 launch · UTC')).toBeInTheDocument();
+  expect(screen.getByText('1 launch · 1 successful')).toBeInTheDocument();
+  fireEvent.click(variants.getByRole('button', { name: '长征五号' }));
+  expect(screen.getByText('2 launches · UTC')).toBeInTheDocument();
   fireEvent.keyDown(screen.getByRole('group', { name: '火箭型号' }), { key: 'Escape' });
-  expect(models).toHaveFocus();
+  expect(trigger).toHaveFocus();
   fireEvent.click(screen.getByRole('button', { name: '重置筛选' }));
   expect(screen.getByText('4 launches · UTC')).toBeInTheDocument();
+});
+
+test('one family can expose operators in different sectors and restrict its variants after an operator is chosen', async () => {
+  const sharedFamily = {
+    ...snapshot, total_launches: 5,
+    days: [snapshot.days[0], { ...snapshot.days[1], success: 2 }],
+    breakdown: { ...snapshot.breakdown, rows: [...snapshot.breakdown.rows, ['2024-02-29', 'b', 'cz5', 1, 0, 0]] },
+  };
+  global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => sharedFamily });
+  open('/test/china-launches');
+  fireEvent.click(await screen.findByRole('button', { name: /发射单位与火箭型号/ }));
+  const operators = within(screen.getByRole('group', { name: '发射单位' }));
+  const models = within(screen.getByRole('group', { name: '火箭型号' }));
+  fireEvent.click(models.getByRole('button', { name: '长征五号' }));
+  expect(screen.getByText('3 launches · UTC')).toBeInTheDocument();
+  expect(operators.getByRole('button', { name: '国家队' })).toBeInTheDocument();
+  fireEvent.click(operators.getByRole('button', { name: '民营' }));
+  expect(screen.getByText('1 launch · UTC')).toBeInTheDocument();
+  expect(models.queryByRole('button', { name: '长征五号B' })).not.toBeInTheDocument();
+  fireEvent.click(operators.getByRole('button', { name: '国家队' }));
+  expect(screen.getByText('3 launches · UTC')).toBeInTheDocument();
+  expect(models.getByRole('button', { name: '长征五号B' })).toBeInTheDocument();
 });
 
 test('a legacy primary snapshot falls back to a classified snapshot as one complete dataset', async () => {
@@ -96,7 +126,7 @@ test('a legacy primary snapshot falls back to a classified snapshot as one compl
     .mockResolvedValueOnce({ ok: true, json: async () => legacy })
     .mockResolvedValueOnce({ ok: true, json: async () => snapshot });
   open('/test/china-launches');
-  expect(await screen.findByRole('button', { name: /火箭型号/ })).toBeInTheDocument();
+  expect(await screen.findByRole('button', { name: /发射单位与火箭型号/ })).toBeInTheDocument();
   expect(global.fetch.mock.calls[2][0]).toContain('china/launch-calendar-filtered.json');
 });
 

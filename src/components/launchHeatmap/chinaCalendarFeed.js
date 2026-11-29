@@ -78,6 +78,42 @@ function matches(selection, items, id) {
   return children === null || (children && children.has(id));
 }
 
+function availableGroups(groups, counts, selection) {
+  const result = new Map();
+  for (const [group, children] of groups) {
+    const selected = selection?.get(group);
+    const options = [];
+    let total = 0;
+    for (const child of children) {
+      const count = counts.get(child.id) || 0;
+      if (count || selected?.has(child.id)) options.push({ ...child, count });
+      total += count;
+    }
+    if (total || selection?.has(group)) result.set(group, { count: total, options });
+  }
+  return result;
+}
+
+export function getLinkedOptions(breakdown, selections) {
+  const { companies, models, rows } = breakdown;
+  const companyCounts = new Map();
+  const modelCounts = new Map();
+  // Each side shows what the other side allows, including alternatives to its current selection.
+  for (const [, company, model, success, failure, unknown] of rows) {
+    const count = success + failure + unknown;
+    if (matches(selections.models, models.items, model)) {
+      companyCounts.set(company, (companyCounts.get(company) || 0) + count);
+    }
+    if (matches(selections.companies, companies.items, company)) {
+      modelCounts.set(model, (modelCounts.get(model) || 0) + count);
+    }
+  }
+  return {
+    companies: availableGroups(companies.groups, companyCounts, selections.companies),
+    models: availableGroups(models.groups, modelCounts, selections.models),
+  };
+}
+
 export function filterCalendar(calendar, companySelection, modelSelection) {
   if (!calendar?.breakdown || (companySelection === null && modelSelection === null)) return calendar;
   const { companies, models, rows } = calendar.breakdown;
