@@ -105,30 +105,55 @@ export function CalendarLegend({ emptyLabel = 'No launch' }) {
   );
 }
 
-function DayDetails({ date, day, onClose }) {
+function spaceXLaunchInfo(launch) {
+  // LL2 titles often repeat the rocket model before the mission name.
+  const titleModel = (launch.name || '').split('|')[0].trim();
+  return {
+    id: launch.id,
+    name: launch.name,
+    model: launch.rocketModel !== 'Unknown' && launch.rocketModel !== titleModel ? launch.rocketModel : null,
+    site: launch.launchSite !== 'Unknown' ? launch.launchSite : null,
+    outcome: launch.launchOutcome,
+    to: launch.id ? launchPath(launch.id) : null,
+  };
+}
+
+function DayDetails({ date, day, onClose, getLaunchInfo }) {
   return (
     <div className="launch-calendar-detail" aria-live="polite">
       <div className="launch-calendar-detail-heading">
         <div><strong>{formatDate(date)} UTC</strong><span>
-          {!day.launches && launchCount(day.success + day.failure + day.unknown) + ' · '}{daySummary(day)}
+          {launchCount(day.success + day.failure + day.unknown)} · {daySummary(day)}
         </span></div>
         <button type="button" aria-label="Close day details" onClick={onClose}>×</button>
       </div>
-      {day.launches && <ul>
-        {day.launches.map(launch => (
-          <li key={launch.id || (launch.name + launch.date_utc)}>
-            <span className="launch-calendar-outcome" data-outcome={launch.launchOutcome}>
-              {OUTCOME_LABELS[launch.launchOutcome] || 'Unknown'}
-            </span>
-            {launch.id ? <Link to={launchPath(launch.id)}>{launch.name}</Link> : launch.name}
-          </li>
-        ))}
-      </ul>}
+      {day.launches ? <ul className="launch-calendar-missions" aria-label="Launches on this day">
+        {day.launches.map(launch => {
+          const info = getLaunchInfo ? getLaunchInfo(launch) : launch;
+          const title = info.name || (info.id ? 'Record ' + info.id : 'Unnamed launch');
+          return (
+            <li key={info.id || (launch.name + launch.date_utc)}>
+              <div className="launch-calendar-mission-heading">
+                <strong>{info.to ? <Link to={info.to}>{title}</Link> : title}</strong>
+                <span className="launch-calendar-outcome" data-outcome={info.outcome}>
+                  {OUTCOME_LABELS[info.outcome] || 'Unknown'}
+                </span>
+              </div>
+              <dl className="launch-calendar-mission-facts">
+                {info.model && <div><dt>Rocket</dt><dd>{info.model}</dd></div>}
+                {info.company && <div><dt>Launch provider</dt><dd>{info.company}</dd></div>}
+                {info.time && <div><dt>Time</dt><dd><time dateTime={info.time}>{info.time.slice(11).replace(/(?:\.\d+)?Z$/, '')} UTC</time></dd></div>}
+                {info.site && <div><dt>Launch site</dt><dd>{info.site}</dd></div>}
+              </dl>
+            </li>
+          );
+        })}
+      </ul> : <p className="launch-calendar-detail-note">This snapshot has no individual launch records for this day.</p>}
     </div>
   );
 }
 
-export const YearCalendar = memo(function YearCalendar({ year, total, days, through }) {
+export const YearCalendar = memo(function YearCalendar({ year, total, days, through, getLaunchInfo }) {
   const [selectedDate, setSelectedDate] = useState(null);
   const [focusedDate, setFocusedDate] = useState(null);
   const { weeks, months } = useMemo(() => getYearCalendar(year), [year]);
@@ -206,7 +231,7 @@ export const YearCalendar = memo(function YearCalendar({ year, total, days, thro
           })}
         </div>
       </div>
-      {selected && <DayDetails date={selectedDate} day={selected} onClose={closeDetails} />}
+      {selected && <DayDetails date={selectedDate} day={selected} onClose={closeDetails} getLaunchInfo={getLaunchInfo} />}
     </section>
   );
 });
@@ -226,7 +251,8 @@ export default function LaunchHeatmap({ launches }) {
         onChange={(key, values) => setFilters(previous => ({ ...previous, [key]: values }))} />
       <CalendarLegend />
       {!days.size && <p className="launch-calendar-empty" role="status">No launches match these filters.</p>}
-      {index.years.map(year => <YearCalendar key={year} year={year} total={totals.get(year) || 0} days={days} />)}
+      {index.years.map(year => <YearCalendar key={year} year={year} total={totals.get(year) || 0}
+        days={days} getLaunchInfo={spaceXLaunchInfo} />)}
     </section>
   );
 }

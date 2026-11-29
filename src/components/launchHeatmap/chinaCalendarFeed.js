@@ -78,6 +78,42 @@ function matches(selection, items, id) {
   return children === null || (children && children.has(id));
 }
 
+const outcomes = ['success', 'failure', 'unknown'];
+
+function attachLaunches(records, days, breakdown, catalogues, total) {
+  if (!breakdown || !Array.isArray(records) || records.length !== total) {
+    throw new Error('Incomplete launch details');
+  }
+  const remaining = new Map(breakdown.rows.map(([date, company, model, ...counts]) =>
+    [JSON.stringify([date, company, model]), counts]));
+  const seen = new Set();
+  for (const record of records) {
+    const { id, date, company, model, outcome, name, time, site } = record || {};
+    const counts = remaining.get(JSON.stringify([date, company, model]));
+    const index = outcomes.indexOf(outcome);
+    if (typeof id !== 'string' || !id.trim() || seen.has(id) || !counts || index < 0 || !counts[index] ||
+        [name, site].some(value => value != null && (typeof value !== 'string' || !value.trim())) ||
+        (time != null && (typeof time !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(time)))) {
+      throw new Error('Invalid or inconsistent launch details');
+    }
+    counts[index]--;
+    seen.add(id);
+    const day = days.get(date);
+    if (!day.launches) day.launches = [];
+    day.launches.push({
+      id, name, outcome, site, time: time ? date + 'T' + time + 'Z' : undefined,
+      companyId: company, company: catalogues.companies[company].name,
+      modelId: model, model: catalogues.models[model].name,
+    });
+  }
+  for (const day of days.values()) {
+    day.launches.sort((a, b) => {
+      if (!a.time || !b.time) return Number(!a.time) - Number(!b.time) || collator.compare(a.id, b.id);
+      return Date.parse(a.time) - Date.parse(b.time) || collator.compare(a.id, b.id);
+    });
+  }
+}
+
 function availableGroups(groups, counts, selection) {
   const result = new Map();
   for (const [group, children] of groups) {
@@ -132,6 +168,11 @@ export function filterCalendar(calendar, companySelection, modelSelection) {
     totals.set(year, (totals.get(year) || 0) + count);
     total += count;
   }
+  for (const [date, day] of days) {
+    const launches = calendar.days.get(date).launches;
+    if (launches) day.launches = launches.filter(launch =>
+      matches(companySelection, companies.items, launch.companyId) && matches(modelSelection, models.items, launch.modelId));
+  }
   return { days, totals, total };
 }
 
@@ -162,7 +203,7 @@ export function readChinaCalendar(data) {
     }
     const count = row.success + row.failure + row.unknown;
     if (!count) continue;
-    days.set(row.date, row);
+    days.set(row.date, { date: row.date, success: row.success, failure: row.failure, unknown: row.unknown });
     const year = Number(row.date.slice(0, 4));
     totals.set(year, (totals.get(year) || 0) + count);
     total += count;
@@ -173,8 +214,10 @@ export function readChinaCalendar(data) {
     const oldest = Math.min(...totals.keys());
     for (let year = Number(data.coverage.through.slice(0, 4)); year >= oldest; year--) years.push(year);
   }
+  const breakdown = readBreakdown(data.breakdown, days);
+  if (data.launches !== undefined) attachLaunches(data.launches, days, breakdown, data.breakdown, total);
   return { days, years, totals, total, updated: data.updated_at, through: data.coverage.through,
-    historical, attribution: data.attribution, breakdown: readBreakdown(data.breakdown, days) };
+    historical, attribution: data.attribution, breakdown };
 }
 
 export async function loadChinaCalendar(signal) {

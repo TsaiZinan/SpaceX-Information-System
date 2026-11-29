@@ -189,11 +189,20 @@
   font-size: 21px;
   line-height: 1;
 }
-.launch-calendar-detail ul { margin: 4px 0 0; padding: 0; list-style: none; }
-.launch-calendar-detail li { display: flex; align-items: baseline; gap: 8px; padding-top: 3px; overflow-wrap: anywhere; }
-.launch-calendar-outcome { min-width: 4.2em; font-size: .8rem; color: #585969; }
+.launch-calendar-missions { margin: 8px 0 0; padding: 0; list-style: none; }
+.launch-calendar-missions li { padding: 9px 0; border-top: 1px solid var(--calendar-line); overflow-wrap: anywhere; }
+.launch-calendar-missions li:last-child { padding-bottom: 0; }
+.launch-calendar-mission-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.launch-calendar-outcome { flex: none; font-size: .8rem; color: #585969; }
 .launch-calendar-outcome[data-outcome="success"] { color: #155b38; }
 .launch-calendar-outcome[data-outcome="failure"] { color: #822e29; }
+.launch-calendar-mission-facts { display: flex; flex-wrap: wrap; gap: 3px 16px; margin: 4px 0 0; font-size: .85rem; }
+.launch-calendar-mission-facts:empty { display: none; }
+.launch-calendar-mission-facts div { min-width: 0; }
+.launch-calendar-mission-facts dt, .launch-calendar-mission-facts dd { display: inline; margin: 0; }
+.launch-calendar-mission-facts dt, .launch-calendar-detail-note { color: var(--calendar-muted); }
+.launch-calendar-mission-facts dt { margin-right: .4em; }
+.launch-calendar-detail-note { margin: 8px 0 0; font-size: .85rem; }
 .launch-calendar-detail a { color: var(--blue-font-color, #2e608b); }
 
 @media (max-width: 650px) {

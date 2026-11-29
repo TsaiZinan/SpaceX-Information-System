@@ -43,8 +43,45 @@ test('the Experiment link loads only the national snapshot and opens UTC outcome
   expect(day).toHaveAttribute('tabindex', '0');
   fireEvent.click(day);
   expect(screen.getByText('3 launches · 1 successful, 1 failed, 1 unknown')).toBeInTheDocument();
+  expect(screen.getByText('This snapshot has no individual launch records for this day.')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Close day details' }));
   expect(day).toHaveFocus();
+});
+
+test('the open day lists individual flights and follows the active filters', async () => {
+  const launches = [
+    { id: 'older', date: '2022-01-01', company: 'a', model: 'cz5', outcome: 'success', name: 'Earlier mission' },
+    { id: 'first', date: '2024-02-29', company: 'a', model: 'cz5b', outcome: 'success',
+      name: 'Mission A', time: '02:34:56', site: 'Launch complex A' },
+    { id: 'second', date: '2024-02-29', company: 'b', model: 'zq', outcome: 'failure',
+      name: 'Mission B', time: '17:21' },
+    { id: 'third', date: '2024-02-29', company: 'b', model: 'zq', outcome: 'unknown' },
+  ];
+  global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ ...snapshot, launches }) });
+  open('/test/china-launches');
+  fireEvent.click(await screen.findByRole('button', { name: /Feb 29, 2024 UTC/ }));
+  const records = within(screen.getByRole('list', { name: 'Launches on this day' }));
+  expect(records.getAllByRole('listitem')).toHaveLength(3);
+  const first = within(records.getByText('Mission A').closest('li'));
+  for (const value of ['航天科技', '长征五号B', '02:34:56 UTC', 'Launch complex A', 'Success']) {
+    expect(first.getByText(value)).toBeInTheDocument();
+  }
+  expect(records.queryByText('Earlier mission')).not.toBeInTheDocument();
+  expect(records.queryByRole('link')).not.toBeInTheDocument();
+  const third = within(records.getByText('Record third').closest('li'));
+  expect(third.getByText('Unknown')).toBeInTheDocument();
+  expect(third.queryByText('Time')).not.toBeInTheDocument();
+  expect(third.queryByText('Launch site')).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: /发射单位与火箭型号/ }));
+  fireEvent.click(screen.getByRole('button', { name: '民营' }));
+  expect(screen.getByText('2 launches · 1 failed, 1 unknown')).toBeInTheDocument();
+  expect(records.getAllByRole('listitem')).toHaveLength(2);
+  expect(records.queryByText('Mission A')).not.toBeInTheDocument();
+  const second = within(records.getByText('Mission B').closest('li'));
+  for (const value of ['蓝箭航天', '朱雀二号', '17:21 UTC', 'Failure']) expect(second.getByText(value)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: '重置筛选' }));
+  expect(records.getAllByRole('listitem')).toHaveLength(3);
 });
 
 test('inconsistent snapshots produce a retry that can recover to a genuine empty result', async () => {
