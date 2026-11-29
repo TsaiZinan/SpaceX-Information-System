@@ -86,7 +86,7 @@ function FilterBar({ options, filters, onChange }) {
   );
 }
 
-function Legend() {
+export function CalendarLegend({ emptyLabel = 'No launch' }) {
   return (
     <div className="launch-calendar-legend" aria-label="Calendar color key">
       {['success', 'failure'].map(outcome => (
@@ -100,7 +100,7 @@ function Legend() {
       <span>Scale shown: 1–4 per outcome</span>
       <span className="launch-calendar-key"><i style={{ background: dayFill({success: 2, failure: 2}) }} />Mixed</span>
       <span className="launch-calendar-key"><i style={{ backgroundColor: UNKNOWN }} />Unknown</span>
-      <span className="launch-calendar-key"><i className="launch-calendar-empty-key" />No launch</span>
+      <span className="launch-calendar-key"><i className="launch-calendar-empty-key" />{emptyLabel}</span>
     </div>
   );
 }
@@ -109,10 +109,12 @@ function DayDetails({ date, day, onClose }) {
   return (
     <div className="launch-calendar-detail" aria-live="polite">
       <div className="launch-calendar-detail-heading">
-        <div><strong>{formatDate(date)} UTC</strong><span>{daySummary(day)}</span></div>
+        <div><strong>{formatDate(date)} UTC</strong><span>
+          {!day.launches && launchCount(day.success + day.failure + day.unknown) + ' · '}{daySummary(day)}
+        </span></div>
         <button type="button" aria-label="Close day details" onClick={onClose}>×</button>
       </div>
-      <ul>
+      {day.launches && <ul>
         {day.launches.map(launch => (
           <li key={launch.id || (launch.name + launch.date_utc)}>
             <span className="launch-calendar-outcome" data-outcome={launch.launchOutcome}>
@@ -121,21 +123,23 @@ function DayDetails({ date, day, onClose }) {
             {launch.id ? <Link to={launchPath(launch.id)}>{launch.name}</Link> : launch.name}
           </li>
         ))}
-      </ul>
+      </ul>}
     </div>
   );
 }
 
-const YearCalendar = memo(function YearCalendar({ year, total, days }) {
+export const YearCalendar = memo(function YearCalendar({ year, total, days, through }) {
   const [selectedDate, setSelectedDate] = useState(null);
   const [focusedDate, setFocusedDate] = useState(null);
   const { weeks, months } = useMemo(() => getYearCalendar(year), [year]);
   // Paint the empty calendar in seven strips. Only days with launches need DOM controls.
   const rowBounds = useMemo(() => Array.from({ length: 7 }, (_, weekday) => {
-    const first = weeks.findIndex(week => week[weekday]);
-    const last = weeks.length - 1 - [...weeks].reverse().findIndex(week => week[weekday]);
+    const covered = week => week[weekday] && (!through || week[weekday] <= through);
+    const first = weeks.findIndex(covered);
+    if (first === -1) return null;
+    const last = weeks.length - 1 - [...weeks].reverse().findIndex(covered);
     return { gridColumn: (first + 2) + ' / ' + (last + 3), gridRow: weekday + 2 };
-  }), [weeks]);
+  }), [weeks, through]);
   const activeDays = useMemo(() => {
     const result = [];
     weeks.forEach((week, column) => week.forEach((date, row) => {
@@ -180,14 +184,14 @@ const YearCalendar = memo(function YearCalendar({ year, total, days }) {
         <div className="launch-calendar-grid" style={{ '--launch-calendar-weeks': weeks.length }}
           role="group" aria-label={year + ' launch days. Use arrow keys to browse days with launches.'}
           onKeyDown={moveFocus}>
-          {months.map(({ month, week }) => (
+          {months.filter(({ month }) => !through || year + '-' + String(month + 1).padStart(2, '0') <= through.slice(0, 7)).map(({ month, week }) => (
             <span className="launch-calendar-month" key={month} style={{ gridRow: 1, gridColumn: week + 2 }}>{MONTHS[month]}</span>
           ))}
           {['Mon', 'Wed', 'Fri'].map((weekday, index) => (
             <span className="launch-calendar-weekday" key={weekday}
               style={{ gridRow: 3 + index * 2, gridColumn: 1 }}>{weekday}</span>
           ))}
-          {rowBounds.map((placement, row) => <span key={row} aria-hidden="true" className="launch-calendar-track" style={placement} />)}
+          {rowBounds.map((placement, row) => placement && <span key={row} aria-hidden="true" className="launch-calendar-track" style={placement} />)}
           {activeDays.map(({ date, day, column, row }) => {
             const label = formatDate(date) + ' UTC · ' + daySummary(day);
             return (
@@ -220,7 +224,7 @@ export default function LaunchHeatmap({ launches }) {
       </header>
       <FilterBar options={index.options} filters={filters}
         onChange={(key, values) => setFilters(previous => ({ ...previous, [key]: values }))} />
-      <Legend />
+      <CalendarLegend />
       {!days.size && <p className="launch-calendar-empty" role="status">No launches match these filters.</p>}
       {index.years.map(year => <YearCalendar key={year} year={year} total={totals.get(year) || 0} days={days} />)}
     </section>

@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Switch, Route, Link } from 'react-router-dom';
+import { BrowserRouter as Router, Switch, Route, Link, useRouteMatch } from 'react-router-dom';
 import React, { useState, useEffect } from 'react'
 
 import './App.css';
@@ -17,21 +17,26 @@ import TestPage from './TestPage';
 import StyleTest from './components/styleTest/StyleTest';
 import MainPage from './components/mainPage/MainPage';
 import BoostersStatus from './components/boosters/BoostersStatus';
+import ChinaLaunchCalendar from './components/launchHeatmap/ChinaLaunchCalendar';
 
 import { AllLaunches as archivedLaunches, Cores as archivedCores, LandingPads as archivedLandingPads } from './data'
 
 import TimelinePage from './components/timelinePage/TimelinePage';
 
-function App() {
+function AppContent() {
   const [allLaunchesData, setAllLaunchesData] = useState([]);
   const [allCoresData, setAllCoresData] = useState([]);
   const [launchLoadState, setLaunchLoadState] = useState('loading');
+  const experimentRoute = useRouteMatch({ path: ['/test', '/test/china-launches'], exact: true });
+  const needsSpaceXFeed = !experimentRoute && launchLoadState !== 'ready';
 
   useEffect(() => {
+    if (!needsSpaceXFeed) return;
     const controller = new AbortController();
+    setLaunchLoadState('loading');
     loadData(controller.signal);
     return () => controller.abort();
-  }, []);
+  }, [needsSpaceXFeed]);
 
   async function loadData(signal) {
     try {
@@ -204,7 +209,6 @@ function App() {
   }
 
   return (
-    <Router basename={new URL(process.env.PUBLIC_URL || '/', window.location.origin).pathname.replace(/\/$/, '')}>
       <div className="App">
         <Nav />
         <Switch>
@@ -231,6 +235,7 @@ function App() {
             <Test launches={allLaunchesData} />
           </Route>
           <Route exact path='/test' component={TestPage} />
+          <Route exact path='/test/china-launches' component={ChinaLaunchCalendar} />
           <Route exact path='/style' component={StyleTest} />
           <Route exact path='/timeline' component={TimelinePage} />
           <Route>
@@ -242,10 +247,14 @@ function App() {
         </Switch>
         <Footer />
       </div>
-    </Router>
-
   );
 
 }
 
-export default App;
+export default function App() {
+  return (
+    <Router basename={new URL(process.env.PUBLIC_URL || '/', window.location.origin).pathname.replace(/\/$/, '')}>
+      <AppContent />
+    </Router>
+  );
+}

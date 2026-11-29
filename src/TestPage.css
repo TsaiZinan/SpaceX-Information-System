@@ -1,0 +1,19 @@
+.experiment-menu {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px 20px;
+}
+.experiment-menu a {
+  padding: 8px 14px;
+  border: 1px solid #c1b6a6;
+  border-radius: 6px;
+  background: #fcfaf6;
+  color: var(--main-font-color);
+  text-decoration: none;
+}
+.experiment-menu a:hover, .experiment-menu a:focus-visible {
+  color: var(--blue-font-color);
+  text-decoration: underline;
+}

@@ -1,0 +1,19 @@
+.china-calendar-page { display: flex; justify-content: center; min-width: 0; }
+.china-calendar { margin-top: 0; }
+.china-calendar a { color: var(--blue-font-color, #2e608b); text-underline-offset: .15em; }
+.china-calendar-back { display: inline-block; margin-bottom: 14px; }
+.china-calendar-scope { margin: 10px 0; }
+.china-calendar-meta, .china-calendar-source {
+  margin: 5px 0;
+  color: var(--calendar-muted);
+  font-size: .88rem;
+  line-height: 1.5;
+}
+.china-calendar-meta { display: flex; flex-wrap: wrap; gap: 0 18px; }
+.china-calendar .launch-calendar-legend { margin-top: 18px; }
+.china-calendar-state button {
+  padding: 6px 12px;
+  border: 1px solid var(--calendar-line);
+  border-radius: 6px;
+  background: #fcfaf6;
+}

@@ -34,7 +34,7 @@
   gap: 6px 16px;
 }
 
-.launch-calendar-heading h2 {
+.launch-calendar-heading h1, .launch-calendar-heading h2 {
   margin: 0;
   font-size: clamp(24px, 3.5vw, 36px);
   line-height: 1.12;

@@ -1,38 +1,20 @@
-import React from 'react'
-import { Link } from 'react-router-dom'
+import React from 'react';
+import { Link } from 'react-router-dom';
+import './TestPage.css';
 
+const experiments = [
+  ['/test/china-launches', 'China Launch Calendar'],
+  ['/style', 'Color Palette'],
+  ['/cores', 'Booster'],
+  ['/filter', 'Filter'],
+  ['/timeline', 'Timeline'],
+  ['/launches', 'Launches'],
+];
 
-
-const TestPage = () => {
-
-
-
+export default function TestPage() {
   return (
-    <div>
-      <Link to='/style'>
-        <button>Color Palette</button>
-
-      </Link>
-      <Link to='/cores'>
-        <button>Booster</button>
-
-      </Link>
-
-      
-      <Link to='/filter'>
-        <button>Filter</button>
-      </Link>
-
-      <Link to='/timeline'>
-        <button>Timeline</button>
-      </Link>
-
-      <Link to='/launches'>
-        <button>Launches</button>
-      </Link>
-
-    </div>
-  )
+    <main className="experiment-menu" aria-label="Experiments">
+      {experiments.map(([path, title]) => <Link key={path} to={path}>{title}</Link>)}
+    </main>
+  );
 }
-
-export default TestPage
