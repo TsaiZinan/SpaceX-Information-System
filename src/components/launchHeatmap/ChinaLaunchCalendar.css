@@ -51,4 +51,13 @@
 @media (max-width: 650px) {
   .china-filter-choice, .china-filter-disclose { min-height: 40px; }
   .china-filter-disclose { flex-basis: 33px; }
+  #china-filter-panel > .china-filter-level {
+    max-height: 165px;
+    max-height: clamp(116px, 22vh, 165px);
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    align-content: flex-start;
+    padding: 3px;
+    scrollbar-gutter: stable;
+  }
 }
