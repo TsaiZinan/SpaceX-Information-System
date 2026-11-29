@@ -50,7 +50,7 @@ function readBreakdown(data, days) {
     const [date, company, model, success, failure, unknown] = row;
     const key = JSON.stringify([date, company, model]);
     if (!days.has(date) || !companies.items.has(company) || !models.items.has(model) || seen.has(key) ||
-        ![success, failure, unknown].every(n => Number.isSafeInteger(n) && n >= 0) || !success && !failure && !unknown) {
+        ![success, failure, unknown].every(n => Number.isSafeInteger(n) && n >= 0) || (!success && !failure && !unknown)) {
       throw new Error('Invalid filter counts');
     }
     seen.add(key);
