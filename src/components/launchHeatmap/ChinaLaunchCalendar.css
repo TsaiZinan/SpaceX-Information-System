@@ -17,3 +17,38 @@
   border-radius: 6px;
   background: #fcfaf6;
 }
+
+.china-filters { margin-top: 16px; }
+.china-filters .launch-calendar-filter { max-width: 100%; text-align: left; }
+.china-filters .launch-calendar-filter-value { overflow-wrap: anywhere; }
+.china-filter-reset {
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--blue-font-color, #2e608b);
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+.china-filter-level { display: flex; flex-wrap: wrap; gap: 7px; }
+.china-filter-group { display: inline-flex; min-width: 0; max-width: 100%; }
+.china-filter-choice, .china-filter-disclose {
+  min-height: 34px;
+  border: 1px solid var(--calendar-line);
+  border-radius: 5px;
+  background: #fcfaf6;
+}
+.china-filters .china-filter-choice { padding: 4px 10px; font-size: .88rem; text-align: left; overflow-wrap: anywhere; }
+.china-filter-choice[aria-pressed="true"] { color: #fff; background: #65523e; border-color: #65523e; }
+.china-filter-group .china-filter-choice { border-radius: 5px 0 0 5px; }
+.china-filter-disclose {
+  display: inline-flex; align-items: center; justify-content: center; flex: 0 0 27px;
+  padding: 5px 9px; border-left: 0; border-radius: 0 5px 5px 0;
+}
+.china-filter-disclose[aria-expanded="true"] .launch-calendar-chevron { transform: rotate(225deg); margin: 3px 0 0; }
+.china-filter-count { margin-inline-start: 5px; font-size: .8em; }
+.china-filter-children { margin-top: 12px; border-top: 1px solid var(--calendar-line); padding-top: 10px; }
+.china-filter-breadcrumb { display: block; margin-bottom: 8px; font-size: .84rem; color: var(--calendar-muted); }
+@media (max-width: 650px) {
+  .china-filter-choice, .china-filter-disclose { min-height: 40px; }
+  .china-filter-disclose { flex-basis: 33px; }
+}

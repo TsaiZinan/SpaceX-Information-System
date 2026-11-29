@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarLegend, YearCalendar } from './LaunchHeatmap';
-import { loadChinaCalendar } from './chinaCalendarFeed';
+import { filterCalendar, loadChinaCalendar } from './chinaCalendarFeed';
+import ChinaCalendarFilters from './ChinaCalendarFilters';
 import './ChinaLaunchCalendar.css';
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
@@ -11,10 +12,14 @@ const updateFormat = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC',
 });
 
+const unrestricted = { companies: null, models: null };
+
 export default function ChinaLaunchCalendar() {
   const [calendar, setCalendar] = useState(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [selections, setSelections] = useState(unrestricted);
+  const filtered = useMemo(() => filterCalendar(calendar, selections.companies, selections.models), [calendar, selections]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -37,7 +42,7 @@ export default function ChinaLaunchCalendar() {
         <Link className="china-calendar-back" to="/test">← Experiment</Link>
         <header className="launch-calendar-heading">
           <h1 id="china-calendar-title">China launch calendar</h1>
-          {calendar && <span>{calendar.total.toLocaleString('en-US')} {calendar.total === 1 ? 'launch' : 'launches'} · UTC</span>}
+          {filtered && <span aria-live="polite">{filtered.total.toLocaleString('en-US')} {filtered.total === 1 ? 'launch' : 'launches'} · UTC</span>}
         </header>
         {calendar ? (<>
           <p className="china-calendar-scope">
@@ -57,10 +62,15 @@ export default function ChinaLaunchCalendar() {
             </> : <>Source: <a href="https://thespacedevs.com/llapi">Launch Library 2</a></>}
             {' · Partial failures count as failures.'}
           </p>
+          {calendar.breakdown ? <ChinaCalendarFilters breakdown={calendar.breakdown} selections={selections}
+            update={(key, next) => setSelections(current => ({ ...current, [key]: next }))}
+            reset={() => setSelections(unrestricted)} />
+          : calendar.total > 0 && <p className="china-calendar-meta">Company and rocket filters are unavailable for this snapshot.</p>}
           <CalendarLegend emptyLabel={calendar.historical ? 'No record' : 'No launch'} />
+          {!filtered.total && calendar.total > 0 && <p role="status" className="launch-calendar-empty">No launches match these filters.</p>}
           {calendar.years.length ? calendar.years.map(year => (
-            <YearCalendar key={year} year={year} total={calendar.totals.get(year) || 0}
-              days={calendar.days} through={calendar.through} />
+            <YearCalendar key={year} year={year} total={filtered.totals.get(year) || 0}
+              days={filtered.days} through={calendar.through} />
           )) : <p role="status">No completed launches in this snapshot.</p>}
         </>) : failed ? (
           <div className="china-calendar-state">

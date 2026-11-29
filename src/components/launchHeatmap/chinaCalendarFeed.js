@@ -1,8 +1,103 @@
-const file = 'china/launch-calendar.json';
-const sources = [
+const sources = ['china/launch-calendar.json', 'china/launch-calendar-filtered.json'].flatMap(file => [
   'https://raw.githubusercontent.com/TsaiZinan/ll2-DATA/main/' + file,
   'https://cdn.jsdelivr.net/gh/TsaiZinan/ll2-DATA@main/' + file,
-];
+]);
+const sectorNames = { state: '国家队', private: '民营', unknown: '未归类' };
+const collator = new Intl.Collator('zh-CN', { numeric: true });
+const numerals = '零一二三四五六七八九';
+
+function longMarchNumber(family) {
+  const match = /^长征([一二三四五六七八九十]+)号/.exec(family);
+  if (!match) return null;
+  const digits = match[1];
+  if (!digits.includes('十')) return numerals.indexOf(digits);
+  const [tens, ones] = digits.split('十');
+  return (tens ? numerals.indexOf(tens) : 1) * 10 + (ones ? numerals.indexOf(ones) : 0);
+}
+
+function familyOrder([a], [b]) {
+  const left = longMarchNumber(a);
+  const right = longMarchNumber(b);
+  if (left !== null || right !== null) return (left ?? Infinity) - (right ?? Infinity) || collator.compare(a, b);
+  return collator.compare(a, b);
+}
+
+function catalogue(dictionary, groupName) {
+  if (!dictionary || typeof dictionary !== 'object' || Array.isArray(dictionary)) throw new Error('Invalid filter catalogue');
+  const items = new Map();
+  const groups = new Map();
+  for (const [id, item] of Object.entries(dictionary)) {
+    const group = groupName(item);
+    if (!id || !item || typeof item.name !== 'string' || !item.name.trim() ||
+        typeof group !== 'string' || !group.trim()) throw new Error('Invalid filter option');
+    items.set(id, group);
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group).push({ id, name: item.name });
+  }
+  groups.forEach(options => options.sort((a, b) => collator.compare(a.name, b.name)));
+  return { items, groups };
+}
+
+function readBreakdown(data, days) {
+  if (!data) return null;
+  if (data.version !== 1 || !Array.isArray(data.rows)) throw new Error('Invalid filter data');
+  const companies = catalogue(data.companies, item => sectorNames[item?.sector]);
+  const models = catalogue(data.models, item => item?.family);
+  const perDay = new Map();
+  const seen = new Set();
+  for (const row of data.rows) {
+    if (!Array.isArray(row) || row.length !== 6) throw new Error('Invalid filter row');
+    const [date, company, model, success, failure, unknown] = row;
+    const key = JSON.stringify([date, company, model]);
+    if (!days.has(date) || !companies.items.has(company) || !models.items.has(model) || seen.has(key) ||
+        ![success, failure, unknown].every(n => Number.isSafeInteger(n) && n >= 0) || !success && !failure && !unknown) {
+      throw new Error('Invalid filter counts');
+    }
+    seen.add(key);
+    if (!perDay.has(date)) perDay.set(date, { success: 0, failure: 0, unknown: 0 });
+    const total = perDay.get(date);
+    total.success += success;
+    total.failure += failure;
+    total.unknown += unknown;
+  }
+  for (const [date, day] of days) {
+    const counted = perDay.get(date);
+    if (!counted || counted.success !== day.success || counted.failure !== day.failure || counted.unknown !== day.unknown) {
+      throw new Error('Filter counts do not match calendar');
+    }
+  }
+  companies.groups = new Map(Object.values(sectorNames).filter(group => companies.groups.has(group))
+    .map(group => [group, companies.groups.get(group)]));
+  models.groups = new Map([...models.groups].sort(familyOrder));
+  return { companies, models, rows: data.rows };
+}
+
+function matches(selection, items, id) {
+  if (selection === null) return true;
+  const children = selection.get(items.get(id));
+  return children === null || (children && children.has(id));
+}
+
+export function filterCalendar(calendar, companySelection, modelSelection) {
+  if (!calendar?.breakdown || (companySelection === null && modelSelection === null)) return calendar;
+  const { companies, models, rows } = calendar.breakdown;
+  const days = new Map();
+  const totals = new Map();
+  let total = 0;
+  for (const [date, company, model, success, failure, unknown] of rows) {
+    if (!matches(companySelection, companies.items, company) || !matches(modelSelection, models.items, model)) continue;
+    if (!days.has(date)) days.set(date, { success: 0, failure: 0, unknown: 0 });
+    const counted = days.get(date);
+    counted.success += success;
+    counted.failure += failure;
+    counted.unknown += unknown;
+    const count = success + failure + unknown;
+    const year = Number(date.slice(0, 4));
+    totals.set(year, (totals.get(year) || 0) + count);
+    total += count;
+  }
+  return { days, totals, total };
+}
 
 function validDay(key) {
   if (typeof key !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(key)) return false;
@@ -43,21 +138,25 @@ export function readChinaCalendar(data) {
     for (let year = Number(data.coverage.through.slice(0, 4)); year >= oldest; year--) years.push(year);
   }
   return { days, years, totals, total, updated: data.updated_at, through: data.coverage.through,
-    historical, attribution: data.attribution };
+    historical, attribution: data.attribution, breakdown: readBreakdown(data.breakdown, days) };
 }
 
 export async function loadChinaCalendar(signal) {
   const custom = process.env.REACT_APP_CHINA_CALENDAR_URL;
   let lastError;
+  let legacy;
   for (const url of custom ? [custom] : sources) {
     try {
       const response = await fetch(url, { signal });
       if (!response.ok) throw new Error('Calendar snapshot HTTP ' + response.status);
-      return readChinaCalendar(await response.json());
+      const calendar = readChinaCalendar(await response.json());
+      if (calendar.breakdown || !calendar.total || custom) return calendar;
+      if (!legacy) legacy = calendar;
     } catch (error) {
       if (signal.aborted) throw error;
       lastError = error;
     }
   }
+  if (legacy) return legacy;
   throw lastError;
 }
