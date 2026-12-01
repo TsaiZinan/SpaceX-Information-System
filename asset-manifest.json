@@ -1,26 +1,26 @@
 {
   "files": {
-    "main.css": "/SpaceX-Information-System/static/css/main.7bb87e21.chunk.css",
-    "main.js": "/SpaceX-Information-System/static/js/main.3650c664.chunk.js",
-    "main.js.map": "/SpaceX-Information-System/static/js/main.3650c664.chunk.js.map",
-    "runtime-main.js": "/SpaceX-Information-System/static/js/runtime-main.e1af3739.js",
-    "runtime-main.js.map": "/SpaceX-Information-System/static/js/runtime-main.e1af3739.js.map",
+    "main.css": "/SpaceX-Information-System/static/css/main.9dfae93e.chunk.css",
+    "main.js": "/SpaceX-Information-System/static/js/main.9dd661d5.chunk.js",
+    "main.js.map": "/SpaceX-Information-System/static/js/main.9dd661d5.chunk.js.map",
+    "runtime-main.js": "/SpaceX-Information-System/static/js/runtime-main.a34a85a0.js",
+    "runtime-main.js.map": "/SpaceX-Information-System/static/js/runtime-main.a34a85a0.js.map",
     "static/css/2.2aa38b9c.chunk.css": "/SpaceX-Information-System/static/css/2.2aa38b9c.chunk.css",
-    "static/js/2.08fa2b16.chunk.js": "/SpaceX-Information-System/static/js/2.08fa2b16.chunk.js",
-    "static/js/2.08fa2b16.chunk.js.map": "/SpaceX-Information-System/static/js/2.08fa2b16.chunk.js.map",
-    "static/js/3.206d6dd9.chunk.js": "/SpaceX-Information-System/static/js/3.206d6dd9.chunk.js",
-    "static/js/3.206d6dd9.chunk.js.map": "/SpaceX-Information-System/static/js/3.206d6dd9.chunk.js.map",
+    "static/js/2.c9201fcf.chunk.js": "/SpaceX-Information-System/static/js/2.c9201fcf.chunk.js",
+    "static/js/2.c9201fcf.chunk.js.map": "/SpaceX-Information-System/static/js/2.c9201fcf.chunk.js.map",
+    "static/js/3.e2a1baa2.chunk.js": "/SpaceX-Information-System/static/js/3.e2a1baa2.chunk.js",
+    "static/js/3.e2a1baa2.chunk.js.map": "/SpaceX-Information-System/static/js/3.e2a1baa2.chunk.js.map",
     "index.html": "/SpaceX-Information-System/index.html",
     "static/css/2.2aa38b9c.chunk.css.map": "/SpaceX-Information-System/static/css/2.2aa38b9c.chunk.css.map",
-    "static/css/main.7bb87e21.chunk.css.map": "/SpaceX-Information-System/static/css/main.7bb87e21.chunk.css.map",
-    "static/js/2.08fa2b16.chunk.js.LICENSE.txt": "/SpaceX-Information-System/static/js/2.08fa2b16.chunk.js.LICENSE.txt",
+    "static/css/main.9dfae93e.chunk.css.map": "/SpaceX-Information-System/static/css/main.9dfae93e.chunk.css.map",
+    "static/js/2.c9201fcf.chunk.js.LICENSE.txt": "/SpaceX-Information-System/static/js/2.c9201fcf.chunk.js.LICENSE.txt",
     "static/media/rocket.8964d7b7.svg": "/SpaceX-Information-System/static/media/rocket.8964d7b7.svg"
   },
   "entrypoints": [
-    "static/js/runtime-main.e1af3739.js",
+    "static/js/runtime-main.a34a85a0.js",
     "static/css/2.2aa38b9c.chunk.css",
-    "static/js/2.08fa2b16.chunk.js",
-    "static/css/main.7bb87e21.chunk.css",
-    "static/js/main.3650c664.chunk.js"
+    "static/js/2.c9201fcf.chunk.js",
+    "static/css/main.9dfae93e.chunk.css",
+    "static/js/main.9dd661d5.chunk.js"
   ]
 }
