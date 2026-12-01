@@ -79,3 +79,23 @@ test('creates complete Sunday-based years including leap days and a 54th week wh
   expect(leapSaturday.weeks).toHaveLength(54);
   expect(leapSaturday.weeks[53][0]).toBe('2000-12-31');
 });
+
+test('ends the UTC grid on the cutoff, including that day and its partial week', () => {
+  const cutoff = '2024-02-29';
+  const { weeks, months } = getYearCalendar(2024, cutoff);
+  expect(weeks.flat().filter(Boolean)).toHaveLength(60);
+  expect(weeks[weeks.length - 1]).toEqual(['2024-02-25', '2024-02-26', '2024-02-27', '2024-02-28', cutoff, null, null]);
+  expect(months.map(({ month }) => month)).toEqual([0, 1]);
+  expect(getYearCalendar(2023, cutoff)).toEqual(getYearCalendar(2023));
+  expect(getYearCalendar(2025, cutoff).weeks).toHaveLength(0);
+});
+
+test('includes the current year before its first launch and excludes records beyond the UTC cutoff', () => {
+  const index = buildHeatmapIndex([
+    launch('last', { date_utc: '2024-01-01T01:00:00+02:00' }),
+    launch('future', { date_utc: '2024-01-01T18:00:00-08:00', launchSite: 'Future pad' }),
+  ], '2024-01-01');
+  expect(index.years).toEqual([2024, 2023]);
+  expect(index.options.launchSite).not.toContain('Future pad');
+  expect([...aggregateHeatmap(index).totals.entries()]).toEqual([[2024, 0], [2023, 1]]);
+});

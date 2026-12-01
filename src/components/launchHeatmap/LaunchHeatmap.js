@@ -1,4 +1,4 @@
-import React, { memo, useMemo, useState } from 'react';
+import React, { memo, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { launchPath } from '../../launchPath';
 import { aggregateHeatmap, buildHeatmapIndex, getYearCalendar } from './heatmapData';
@@ -156,15 +156,15 @@ function DayDetails({ date, day, onClose, getLaunchInfo }) {
 export const YearCalendar = memo(function YearCalendar({ year, total, days, through, getLaunchInfo }) {
   const [selectedDate, setSelectedDate] = useState(null);
   const [focusedDate, setFocusedDate] = useState(null);
-  const { weeks, months } = useMemo(() => getYearCalendar(year), [year]);
+  const { weeks, months } = useMemo(() => getYearCalendar(year, through), [year, through]);
   // Paint the empty calendar in seven strips. Only days with launches need DOM controls.
   const rowBounds = useMemo(() => Array.from({ length: 7 }, (_, weekday) => {
-    const covered = week => week[weekday] && (!through || week[weekday] <= through);
+    const covered = week => week[weekday];
     const first = weeks.findIndex(covered);
     if (first === -1) return null;
     const last = weeks.length - 1 - [...weeks].reverse().findIndex(covered);
     return { gridColumn: (first + 2) + ' / ' + (last + 3), gridRow: weekday + 2 };
-  }), [weeks, through]);
+  }), [weeks]);
   const activeDays = useMemo(() => {
     const result = [];
     weeks.forEach((week, column) => week.forEach((date, row) => {
@@ -209,7 +209,7 @@ export const YearCalendar = memo(function YearCalendar({ year, total, days, thro
         <div className="launch-calendar-grid" style={{ '--launch-calendar-weeks': weeks.length }}
           role="group" aria-label={year + ' launch days. Use arrow keys to browse days with launches.'}
           onKeyDown={moveFocus}>
-          {months.filter(({ month }) => !through || year + '-' + String(month + 1).padStart(2, '0') <= through.slice(0, 7)).map(({ month, week }) => (
+          {months.map(({ month, week }) => (
             <span className="launch-calendar-month" key={month} style={{ gridRow: 1, gridColumn: week + 2 }}>{MONTHS[month]}</span>
           ))}
           {['Mon', 'Wed', 'Fri'].map((weekday, index) => (
@@ -238,7 +238,19 @@ export const YearCalendar = memo(function YearCalendar({ year, total, days, thro
 
 export default function LaunchHeatmap({ launches }) {
   const [filters, setFilters] = useState({});
-  const index = useMemo(() => buildHeatmapIndex(launches), [launches]);
+  const [today, setToday] = useState(() => new Date().toISOString().slice(0, 10));
+  useEffect(() => {
+    let timer;
+    function updateDay() {
+      const now = new Date();
+      setToday(now.toISOString().slice(0, 10));
+      const midnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+      timer = setTimeout(updateDay, midnight - now.getTime());
+    }
+    updateDay();
+    return () => clearTimeout(timer);
+  }, []);
+  const index = useMemo(() => buildHeatmapIndex(launches, today), [launches, today]);
   const { days, totals } = useMemo(() => aggregateHeatmap(index, filters), [index, filters]);
 
   return (
@@ -252,7 +264,7 @@ export default function LaunchHeatmap({ launches }) {
       <CalendarLegend />
       {!days.size && <p className="launch-calendar-empty" role="status">No launches match these filters.</p>}
       {index.years.map(year => <YearCalendar key={year} year={year} total={totals.get(year) || 0}
-        days={days} getLaunchInfo={spaceXLaunchInfo} />)}
+        days={days} through={year === Number(today.slice(0, 4)) ? today : undefined} getLaunchInfo={spaceXLaunchInfo} />)}
     </section>
   );
 }

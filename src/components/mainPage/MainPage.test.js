@@ -1,5 +1,5 @@
 import React from 'react'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import MainPage from './MainPage'
 
@@ -40,4 +40,24 @@ test('the SpaceX calendar shows rocket and launch site alongside the mission det
   const records = within(screen.getByRole('list', { name: 'Launches on this day' }))
   expect(records.getByRole('link', { name: 'Test payload' })).toHaveAttribute('href', '/launch/flight-one')
   for (const value of ['Falcon 9 Block 5', 'SLC-40', 'Success']) expect(records.getByText(value)).toBeInTheDocument()
+})
+
+test('the Summary grid opens the new UTC year at midnight even before its first launch', () => {
+  jest.useFakeTimers('modern')
+  jest.setSystemTime(Date.parse('2024-12-31T23:59:59Z'))
+  const flight = { id: 'prior', name: 'Prior launch', date_utc: '2024-06-20T00:00:00Z', cores: [] }
+  const view = render(<MemoryRouter><MainPage launches={[flight]} loadState="ready" /></MemoryRouter>)
+  try {
+    expect(screen.queryByRole('region', { name: '2025' })).toBeNull()
+    act(() => { jest.advanceTimersByTime(1000) })
+    const current = screen.getByRole('region', { name: '2025' })
+    expect(within(current).getByText('0 launches')).toBeInTheDocument()
+    expect(current.querySelectorAll('.launch-calendar-track')).toHaveLength(1)
+    expect(current.querySelector('.launch-calendar-grid').style.getPropertyValue('--launch-calendar-weeks')).toBe('1')
+    expect(within(current).queryByText('Feb')).toBeNull()
+    expect(within(screen.getByRole('region', { name: '2024' })).getByText('Dec')).toBeInTheDocument()
+  } finally {
+    view.unmount()
+    jest.useRealTimers()
+  }
 })

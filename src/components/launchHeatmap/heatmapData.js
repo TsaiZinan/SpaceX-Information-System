@@ -8,13 +8,13 @@ function optionName(value) {
   return typeof value === 'string' && value.trim() ? value.trim() : 'Unknown';
 }
 
-export function buildHeatmapIndex(launches) {
+export function buildHeatmapIndex(launches, through) {
   const launchSites = new Set();
   const recoverySiteOptions = new Set();
   const seenIds = new Set();
   const records = [];
   let earliestYear = Infinity;
-  let latestYear = -Infinity;
+  let latestYear = through ? Number(through.slice(0, 4)) : -Infinity;
 
   for (const launch of launches) {
     if (!launch || launch.upcoming || !launch.date_utc || (launch.id && seenIds.has(launch.id))) {
@@ -23,8 +23,10 @@ export function buildHeatmapIndex(launches) {
     const time = Date.parse(launch.date_utc);
     if (!Number.isFinite(time)) continue;
 
-    if (launch.id) seenIds.add(launch.id);
     const date = new Date(time);
+    const day = date.toISOString().slice(0, 10);
+    if (through && day > through) continue;
+    if (launch.id) seenIds.add(launch.id);
     const year = date.getUTCFullYear();
     const rocketModel = getRocketFamily(launch.rocketModel);
     const launchSite = optionName(launch.launchSite);
@@ -36,7 +38,7 @@ export function buildHeatmapIndex(launches) {
     recoverySites.forEach(site => recoverySiteOptions.add(site));
     earliestYear = Math.min(earliestYear, year);
     latestYear = Math.max(latestYear, year);
-    records.push({ launch, day: date.toISOString().slice(0, 10), year, rocketModel, launchSite, recoverySites });
+    records.push({ launch, day, year, rocketModel, launchSite, recoverySites });
   }
 
   const years = [];
@@ -79,9 +81,11 @@ export function aggregateHeatmap(index, filters = {}) {
 }
 
 // Columns are Sunday–Saturday UTC weeks. Blank cells belong to the adjacent year.
-export function getYearCalendar(year) {
+export function getYearCalendar(year, through) {
   const first = Date.UTC(year, 0, 1);
-  const end = Date.UTC(year + 1, 0, 1);
+  const nextYear = Date.UTC(year + 1, 0, 1);
+  const end = through ? Math.min(nextYear, Date.parse(through + 'T00:00:00Z') + dayInMilliseconds) : nextYear;
+  if (end <= first) return { weeks: [], months: [] };
   const offset = new Date(first).getUTCDay();
   const dayCount = (end - first) / dayInMilliseconds;
   const weeks = Array.from({ length: Math.ceil((offset + dayCount) / 7) }, () => Array(7).fill(null));
