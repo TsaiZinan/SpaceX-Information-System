@@ -4,6 +4,7 @@ import './TestPage.css';
 
 const experiments = [
   ['/test/china-launches', 'China Launch Calendar'],
+  ['/test/china-human-spaceflight', 'China Human Spaceflight'],
   ['/style', 'Color Palette'],
   ['/cores', 'Booster'],
   ['/filter', 'Filter'],

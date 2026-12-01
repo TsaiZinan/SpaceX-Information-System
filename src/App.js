@@ -18,6 +18,7 @@ import StyleTest from './components/styleTest/StyleTest';
 import MainPage from './components/mainPage/MainPage';
 import BoostersStatus from './components/boosters/BoostersStatus';
 import ChinaLaunchCalendar from './components/launchHeatmap/ChinaLaunchCalendar';
+import ChinaHumanSpaceflight from './components/chinaHumanSpaceflight/ChinaHumanSpaceflight';
 
 import { AllLaunches as archivedLaunches, Cores as archivedCores, LandingPads as archivedLandingPads } from './data'
 
@@ -27,7 +28,7 @@ function AppContent() {
   const [allLaunchesData, setAllLaunchesData] = useState([]);
   const [allCoresData, setAllCoresData] = useState([]);
   const [launchLoadState, setLaunchLoadState] = useState('loading');
-  const experimentRoute = useRouteMatch({ path: ['/test', '/test/china-launches'], exact: true });
+  const experimentRoute = useRouteMatch({ path: ['/test', '/test/china-launches', '/test/china-human-spaceflight'], exact: true });
   const needsSpaceXFeed = !experimentRoute && launchLoadState !== 'ready';
 
   useEffect(() => {
@@ -236,6 +237,7 @@ function AppContent() {
           </Route>
           <Route exact path='/test' component={TestPage} />
           <Route exact path='/test/china-launches' component={ChinaLaunchCalendar} />
+          <Route exact path='/test/china-human-spaceflight' component={ChinaHumanSpaceflight} />
           <Route exact path='/style' component={StyleTest} />
           <Route exact path='/timeline' component={TimelinePage} />
           <Route>

@@ -1,0 +1,106 @@
+.crew-page {
+  --crew-ink: var(--main-font-color, #543f2e);
+  --crew-muted: #6b5c4f;
+  --crew-rule: #c9bdad;
+  --crew-blue: var(--blue-font-color, #2e608b);
+  --crew-columns: minmax(105px, 1fr) minmax(140px, 1.8fr) minmax(100px, 1fr) minmax(110px, 1fr) 12px;
+  width: min(1000px, calc(100% - 40px));
+  margin: 0 auto 40px;
+  text-align: left;
+  color: var(--crew-ink);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.crew-page *, .crew-page *::before, .crew-page *::after { box-sizing: border-box; }
+.crew-page a { color: var(--crew-blue); text-underline-offset: .2em; }
+.crew-page :focus-visible { outline: 2px solid var(--crew-blue); outline-offset: 3px; }
+.crew-back { display: inline-block; margin-bottom: 12px; }
+.crew-heading h1 { margin: 0 0 10px; font-size: clamp(1.75rem, 4vw, 3rem); line-height: 1.2; }
+.crew-heading p { margin: 3px 0; }
+.crew-cutoff { font-size: .86rem; color: var(--crew-muted); }
+.crew-totals {
+  display: grid;
+  grid-template-columns: 1fr .85fr 1.4fr;
+  margin: 22px 0 28px;
+  padding: 16px 0;
+  border-top: 2px solid var(--crew-ink);
+  border-bottom: 1px solid var(--crew-rule);
+}
+.crew-totals div { padding: 0 clamp(10px, 2.5vw, 26px); border-left: 1px solid var(--crew-rule); }
+.crew-totals div:first-child { padding-left: 0; border: 0; }
+.crew-totals dt { color: var(--crew-muted); font-size: .84rem; }
+.crew-totals dd { margin: 3px 0 0; font-size: clamp(1.5rem, 4.2vw, 2.6rem); font-weight: 650; line-height: 1.1; }
+.crew-totals dd small { margin-left: .35em; font-weight: 500; font-size: .85rem; white-space: nowrap; }
+.crew-view-switch { display: inline-flex; gap: 2px; margin: 0 0 14px; padding: 3px; border: 1px solid var(--crew-rule); border-radius: 7px; }
+.crew-view-switch button {
+  max-width: none; margin: 0; padding: 6px 14px; border: 0; border-radius: 4px;
+  background: transparent; color: var(--crew-muted); font: inherit; font-weight: 600; cursor: pointer;
+}
+.crew-view-switch button[aria-pressed="true"] { background: var(--crew-ink); color: #fff9ef; }
+.crew-view { min-width: 0; }
+.crew-chart { padding: clamp(14px, 2.6vw, 28px); border: 1px solid var(--crew-rule); border-radius: 16px; background: #f4f0e8; }
+.crew-chart-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 14px; }
+.crew-chart-heading h2 { margin: 0; font-size: clamp(1.18rem, 2.4vw, 1.5rem); }
+.crew-chart-heading label { display: inline-flex; align-items: center; gap: 7px; font-size: .85rem; color: var(--crew-muted); }
+.crew-chart-heading select { padding: 6px; border: 1px solid var(--crew-rule); border-radius: 4px; color: var(--crew-ink); background: #fcfaf6; font: inherit; }
+.crew-columns, .crew-page .crew-row { display: grid; grid-template-columns: var(--crew-columns); align-items: center; gap: 12px; padding-inline: 8px; }
+.crew-columns { padding-block: 8px; border-top: 1px solid var(--crew-rule); color: var(--crew-muted); font-size: .8rem; }
+.crew-roster, .crew-history ol { list-style: none; margin: 0; padding: 0; }
+.crew-roster > li { border-top: 1px solid var(--crew-rule); }
+.crew-page .crew-row {
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding-block: 11px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.crew-page .crew-row:hover, .crew-page .crew-row[aria-expanded="true"] { background-color: #eae4d9; }
+.crew-name { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; font-size: 1rem; font-weight: 650; overflow-wrap: anywhere; }
+.crew-active { display: inline-flex; align-items: center; gap: 4px; color: #1d6652; font-weight: 600; font-size: .7rem; }
+.crew-active::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.crew-duration { min-width: 0; }
+.crew-duration strong { font-weight: 600; }
+.crew-duration > small, .crew-other small { display: none; }
+.crew-track { display: block; height: 5px; margin-top: 5px; border-radius: 4px; background: #dcd4c6; }
+.crew-track i { display: block; height: 100%; min-width: 1px; border-radius: inherit; background: var(--crew-blue); }
+.crew-other { font-size: .87rem; color: var(--crew-muted); }
+.crew-chevron { justify-self: end; width: 7px; height: 7px; margin-right: 2px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.crew-row[aria-expanded="true"] .crew-chevron { transform: rotate(225deg); }
+.crew-history { margin: 0 0 12px; padding: 12px clamp(12px, 2vw, 20px); border-left: 2px solid var(--crew-blue); background: #eae4d9; }
+.crew-history h3 { margin: 0 0 4px; font-size: 1rem; }
+.crew-history li { padding: 8px 0; }
+.crew-history li + li { border-top: 1px solid var(--crew-rule); }
+.crew-flight-heading, .crew-flight-dates, .crew-sources { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.crew-flight-heading { align-items: baseline; }
+.crew-flight-heading span { font-size: .9rem; }
+.crew-flight-dates { margin: 4px 0; font-size: .86rem; }
+.crew-flight-dates dt, .crew-flight-dates dd { display: inline; margin: 0; }
+.crew-flight-dates dt { margin-right: .45em; color: var(--crew-muted); }
+.crew-sources { gap: 4px 10px; align-items: baseline; color: var(--crew-muted); font-size: .78rem; overflow-wrap: anywhere; }
+
+@media (max-width: 700px) {
+  .crew-page { width: calc(100% - 24px); }
+  .crew-totals { margin: 16px 0 20px; padding: 12px 0; }
+  .crew-totals div { padding: 0 8px; }
+  .crew-totals div:last-child { padding-right: 0; }
+  .crew-totals dt { font-size: .75rem; }
+  .crew-totals dd { font-size: clamp(1.12rem, 4.5vw, 1.6rem); }
+  .crew-totals dd small { font-size: .7rem; }
+  .crew-columns { display: none; }
+  .crew-page .crew-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 10px; padding: 10px 4px; }
+  .crew-name { grid-column: 1; grid-row: 1; }
+  .crew-duration { grid-column: 1 / -1; grid-row: 2; }
+  .crew-other { grid-row: 3; font-size: .8rem; }
+  .crew-other-0 { grid-column: 1; }
+  .crew-other-1 { grid-column: 2; text-align: right; }
+  .crew-duration > small, .crew-other small { display: inline; margin-right: .45em; color: var(--crew-muted); font-size: .78rem; }
+  .crew-track { margin: 4px 0 3px; }
+  .crew-chevron { grid-column: 2; grid-row: 1; }
+}
