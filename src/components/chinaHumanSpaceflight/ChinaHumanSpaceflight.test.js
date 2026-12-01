@@ -103,3 +103,17 @@ test('a timeline opens the selected flight and clips a continuing stay to the se
   expect(current).toHaveTextContent('在轨');
   expect(current.querySelector('time[datetime="2026-12-01T04:00:00.000Z"]')).toBeInTheDocument();
 });
+
+test('rolling ten and five year windows clip flights at the Beijing anniversary of the cutoff', () => {
+  showAt('2026-11-01T04:00:00Z');
+  const range = screen.getByRole('combobox', { name: '时间范围' });
+  fireEvent.change(range, { target: { value: within(range).getByRole('option', { name: '近10年' }).value } });
+  expect(screen.getByText(/2016\/11\/01 — 2026\/11\/01/)).toBeInTheDocument();
+  const crossing = screen.getByRole('button', { name: /景海鹏.*神舟十一号/ });
+  expect(crossing.nextElementSibling).toHaveAttribute('data-start', String(Date.parse('2016-11-01T04:00:00Z')));
+  expect(screen.queryByRole('button', { name: /杨利伟.*神舟五号/ })).not.toBeInTheDocument();
+  fireEvent.change(range, { target: { value: 'recent' } });
+  expect(screen.getByText(/2021\/11\/01 — 2026\/11\/01/)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /景海鹏.*神舟十一号/ })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /王亚平.*神舟十三号/ })).toBeInTheDocument();
+});

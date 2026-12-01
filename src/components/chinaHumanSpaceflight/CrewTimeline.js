@@ -1,6 +1,7 @@
 import React, { Fragment, useEffect, useRef, useState } from 'react';
 import { formatDuration } from './crewData';
 import { BeijingTime, missionName, sourceLabel } from './crewFormat';
+import AstronautName, { astronautSelectionLabel } from './AstronautName';
 import './CrewTimeline.css';
 
 const beijingOffset = 8 * 3600000;
@@ -9,9 +10,12 @@ const dateLabel = new Intl.DateTimeFormat('zh-CN', {
 });
 const yearOf = ms => new Date(ms + beijingOffset).getUTCFullYear();
 const midnight = (year, month = 0) => Date.UTC(year, month, 1) - beijingOffset;
-const lastFiveYears = ms => {
+const recentYearsByRange = { recent: 5, decade: 10 };
+const yearsBefore = (ms, years) => {
   const date = new Date(ms + beijingOffset);
-  date.setUTCFullYear(date.getUTCFullYear() - 5);
+  const month = date.getUTCMonth();
+  date.setUTCFullYear(date.getUTCFullYear() - years);
+  if (date.getUTCMonth() !== month) date.setUTCDate(0);
   return date.getTime() - beijingOffset;
 };
 
@@ -60,7 +64,7 @@ function FlightDialog({ selection, cutoff, onDismiss }) {
     <dialog className="crew-timeline-dialog" ref={dialog} aria-labelledby="crew-detail-title"
       onCancel={event => { event.preventDefault(); close(); }}>
       <header>
-        <h3 id="crew-detail-title">{name} · {title}</h3>
+        <h3 id="crew-detail-title"><AstronautName name={name} /> · {title}</h3>
         <button type="button" onClick={close}>关闭</button>
       </header>
       <p className={'crew-timeline-status' + (active ? ' is-active' : '')}>{active ? '截止时在轨' : '已返回'}</p>
@@ -84,7 +88,7 @@ function TimelineRow({ name, segments, start, end, ticks, onSelect }) {
   // Adjacent hit areas meet at most halfway across the gap, even for very short flights.
   return (
     <div className="crew-timeline-row" role="group" aria-label={name}>
-      <span className="crew-timeline-name">{name}</span>
+      <span className="crew-timeline-name"><AstronautName name={name} /></span>
       <div className="crew-timeline-track">
         {ticks.map(tick => <i key={tick.at} className="crew-timeline-guide" aria-hidden="true" style={{ left: position(tick.at) + '%' }} />)}
         {segments.map(({ flight, from, to }, index) => {
@@ -115,14 +119,16 @@ export default function CrewTimeline({ crew, cutoff }) {
   const [selected, setSelected] = useState(null);
   const trigger = useRef(null);
   const scroll = useRef(null);
+  const axis = useRef(null);
   const firstFlight = person => Math.min(...person.flights.map(flight => flight.start));
   const ordered = [...crew].sort((a, b) => firstFlight(a) - firstFlight(b) || a.name.localeCompare(b.name, 'zh-CN'));
   const lastYear = yearOf(cutoff);
   const firstYear = ordered.length ? yearOf(firstFlight(ordered[0])) : lastYear;
   const years = Array.from({ length: lastYear - firstYear + 1 }, (_, index) => lastYear - index);
-  const singleYear = range !== 'all' && range !== 'recent';
+  const recentYears = recentYearsByRange[range];
+  const singleYear = range !== 'all' && !recentYears;
   const start = singleYear ? midnight(Number(range)) :
-    range === 'recent' ? Math.max(midnight(firstYear), lastFiveYears(cutoff)) : midnight(firstYear);
+    recentYears ? Math.max(midnight(firstYear), yearsBefore(cutoff, recentYears)) : midnight(firstYear);
   const end = singleYear ? Math.min(cutoff, midnight(Number(range) + 1)) : cutoff;
   const ticks = timeTicks(start, end, singleYear);
   const person = crew.find(item => item.name === name);
@@ -150,12 +156,13 @@ export default function CrewTimeline({ crew, cutoff }) {
         <div className="crew-timeline-controls">
           <label>时间范围<select aria-label="时间范围" value={range} onChange={event => setRange(event.target.value)}>
             <option value="all">全部历史</option><option value="recent">近5年</option>
+            <option value="decade">近10年</option>
             {years.map(year => <option value={year} key={year}>{year}年</option>)}
           </select></label>
           <label>航天员<select aria-label="航天员" value={name} onChange={event => setName(event.target.value)}>
             <option value="">全部航天员</option>
             {[...crew].sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'))
-              .map(item => <option key={item.name} value={item.name}>{item.name}</option>)}
+              .map(item => <option key={item.name} value={item.name}>{item.name} · {astronautSelectionLabel(item.name)}</option>)}
           </select></label>
         </div>
       </div>
@@ -165,21 +172,26 @@ export default function CrewTimeline({ crew, cutoff }) {
         <span>极短任务显示为细点，点选可查看起止时间。</span>
       </div>
       <p className="crew-timeline-period">{dateLabel.format(start)} — {dateLabel.format(end === midnight(yearOf(start) + 1) && singleYear ? end - 1 : end)}（北京时间）</p>
-      <div className="crew-timeline-scroll" ref={scroll} role="region" tabIndex="0" aria-label="在轨时间轴，可滚动查看日期及航天员">
-        <div className="crew-timeline-grid">
-          <div className="crew-timeline-row crew-timeline-axis" aria-hidden="true">
+      <div className="crew-timeline-table">
+        <div className="crew-timeline-axis" ref={axis} aria-hidden="true">
+          <div className="crew-timeline-row crew-timeline-grid">
             <span className="crew-timeline-name">航天员</span>
             <div className="crew-timeline-track">
               {ticks.map(tick => <span key={tick.at} data-edge={tick.at === start ? 'first' : tick.at === end ? 'last' : undefined}
                 style={{ left: (tick.at - start) / Math.max(1, end - start) * 100 + '%' }}>{tick.text}</span>)}
             </div>
           </div>
-          {visible.map(row => <TimelineRow key={row.name} {...row} start={start} end={end} ticks={ticks} onSelect={selectFlight} />)}
+        </div>
+        <div className="crew-timeline-scroll" ref={scroll} role="region" tabIndex="0" aria-label="在轨时间轴，可横向滚动查看日期"
+          onScroll={event => { if (axis.current) axis.current.scrollLeft = event.currentTarget.scrollLeft; }}>
+          <div className="crew-timeline-grid">
+            {visible.map(row => <TimelineRow key={row.name} {...row} start={start} end={end} ticks={ticks} onSelect={selectFlight} />)}
+          </div>
         </div>
       </div>
       {!visible.length && <p role="status">所选时段没有符合条件的飞行记录。</p>}
       {person && <section className="crew-timeline-history" aria-label={person.name + '的全部飞行记录'}>
-        <h3>{person.name}的全部飞行记录</h3>
+        <h3><AstronautName name={person.name} /> 的全部飞行记录</h3>
         <ul>{[...person.flights].sort((a, b) => a.start - b.start).map(flight =>
           <li key={flight.mission.number}>
             <button type="button" aria-haspopup="dialog" onClick={event => selectFlight(person.name, flight, event.currentTarget)}>

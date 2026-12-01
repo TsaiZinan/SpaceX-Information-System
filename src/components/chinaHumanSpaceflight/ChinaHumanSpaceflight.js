@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatDuration, getCrewStats, missions, verifiedAt } from './crewData';
 import { BeijingTime, missionName, sourceLabel } from './crewFormat';
+import AstronautName, { astronautSelectionLabel, CrewSelectionLegend } from './AstronautName';
 import CrewTimeline from './CrewTimeline';
 import './ChinaHumanSpaceflight.css';
 
@@ -16,7 +17,7 @@ const metrics = {
 function FlightHistory({ astronaut, id }) {
   return (
     <section className="crew-history" id={id} aria-label={astronaut.name + '的飞行记录'}>
-      <h3>{astronaut.name}的飞行记录</h3>
+      <h3><AstronautName name={astronaut.name} /> 的飞行记录</h3>
       <ol>
         {astronaut.flights.map(({ mission, start, end, active, durationMs, returnVehicle }) => (
           <li key={mission.number}>
@@ -77,6 +78,7 @@ export default function ChinaHumanSpaceflight({ now }) {
         <button type="button" aria-pressed={view === 'timeline'} onClick={() => setView('timeline')}>在轨时间轴</button>
         <button type="button" aria-pressed={view === 'ranking'} onClick={() => setView('ranking')}>时长排行</button>
       </div>
+      <CrewSelectionLegend crew={crew} />
       {view === 'timeline' ? <div className="crew-view"><CrewTimeline crew={crew} cutoff={cutoff} /></div>
       : <section className="crew-chart" aria-labelledby="crew-chart-title">
         <header className="crew-chart-heading">
@@ -102,7 +104,7 @@ export default function ChinaHumanSpaceflight({ now }) {
                   aria-describedby={detailsId + '-stats'} aria-expanded={open} aria-controls={open ? detailsId : undefined}
                   onClick={() => setExpanded(open ? null : person.name)}>
                   <span className="crew-name">
-                    <span>{person.name}</span>
+                    <AstronautName name={person.name} />
                     {person.active && <small className="crew-active">在轨</small>}
                   </span>
                   <span className="crew-duration">
@@ -117,7 +119,7 @@ export default function ChinaHumanSpaceflight({ now }) {
                   </span>)}
                   <span className="crew-chevron" aria-hidden="true" />
                 </button>
-                <span hidden id={detailsId + '-stats'}>{person.active && '在轨，'}累计{formatDuration(person.totalMs)}，
+                <span hidden id={detailsId + '-stats'}>{astronautSelectionLabel(person.name)}，{person.active && '在轨，'}累计{formatDuration(person.totalMs)}，
                   飞行{person.flights.length}次，单次最长{formatDuration(person.longestMs)}</span>
                 {open && <FlightHistory astronaut={person} id={detailsId} />}
               </li>

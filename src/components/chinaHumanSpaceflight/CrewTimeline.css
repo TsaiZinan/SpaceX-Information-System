@@ -41,12 +41,12 @@
   background: repeating-linear-gradient(120deg, #994b32 0 4px, #c68363 4px 6px);
 }
 .crew-timeline-period { margin: 10px 0 5px; font-size: .78rem; color: var(--crew-muted); }
+.crew-timeline-table { border-block: 1px solid var(--crew-rule); }
 .crew-timeline-scroll {
   max-width: 100%;
-  max-height: min(72vh, 630px);
-  overflow: auto;
+  overflow-x: auto;
+  overflow-y: hidden;
   overscroll-behavior-x: contain;
-  border-block: 1px solid var(--crew-rule);
   scrollbar-color: #aa9b85 #e8e1d4;
 }
 .crew-timeline-grid { min-width: 630px; padding-right: 3px; }
@@ -57,8 +57,9 @@
 }
 .crew-timeline-axis {
   position: sticky; top: 0; z-index: 3;
-  border-top: 0; background: var(--timeline-paper); color: var(--crew-muted); font-size: .78rem;
+  overflow: hidden; background: var(--timeline-paper); color: var(--crew-muted); font-size: .78rem;
 }
+.crew-timeline-axis .crew-timeline-row { border-top: 0; }
 .crew-timeline-name {
   position: sticky;
   left: 0;
